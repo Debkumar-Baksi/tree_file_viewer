@@ -47,6 +47,8 @@ g++ -std=c++17 -O2 -o ftree src/ftree.cpp
 # GCC 8 only: add -lstdc++fs at the end
 ```
 
+> **MinGW on Windows:** add `-static` (`g++ -std=c++17 -O2 -static -o ftree.exe src/ftree.cpp`). Without it, the exe needs `libstdc++-6.dll` and `libgcc_s_seh-1.dll` and won't start outside the MSYS2 shell.
+
 ```bat
 :: Windows with MSVC (run inside a "Developer Command Prompt")
 cl /std:c++17 /O2 /EHsc /utf-8 src\ftree.cpp /Fe:ftree.exe
