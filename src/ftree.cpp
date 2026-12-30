@@ -20,20 +20,20 @@
 #include <vector>
 
 #ifdef _WIN32
-#  ifndef WIN32_LEAN_AND_MEAN
-#    define WIN32_LEAN_AND_MEAN
-#  endif
-#  ifndef NOMINMAX
-#    define NOMINMAX
-#  endif
-#  include <windows.h>
-#  include <shellapi.h>
-#  include <io.h>
-#  ifdef _MSC_VER
-#    pragma comment(lib, "shell32.lib")
-#  endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+#include <io.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "shell32.lib")
+#endif
 #else
-#  include <unistd.h>
+#include <unistd.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -47,22 +47,22 @@ static const char* const kVersion = "1.0.0";
 enum class SortKey { Name, Size, Time, None };
 
 struct Options {
-    bool showHidden = false;   // -a
-    bool dirsOnly   = false;   // -d
-    bool fullPath   = false;   // -f
-    bool showSize   = false;   // -s / -b / --du
-    bool exactBytes = false;   // -b
-    bool du         = false;   // --du
-    bool showDate   = false;   // -D
-    bool dirsFirst  = false;   // --dirs-first
-    bool reverse    = false;   // -r
-    bool list       = false;   // -l
-    bool ascii      = false;   // --ascii
-    bool summary    = true;    // --no-summary
-    bool prune      = false;   // --prune
-    int  color      = -1;      // -1 auto, 0 off, 1 on
-    int  maxDepth   = -1;      // -L, -1 = unlimited
-    SortKey sort    = SortKey::Name;
+    bool showHidden = false;  // -a
+    bool dirsOnly = false;    // -d
+    bool fullPath = false;    // -f
+    bool showSize = false;    // -s / -b / --du
+    bool exactBytes = false;  // -b
+    bool du = false;          // --du
+    bool showDate = false;    // -D
+    bool dirsFirst = false;   // --dirs-first
+    bool reverse = false;     // -r
+    bool list = false;        // -l
+    bool ascii = false;       // --ascii
+    bool summary = true;      // --no-summary
+    bool prune = false;       // --prune
+    int color = -1;           // -1 auto, 0 off, 1 on
+    int maxDepth = -1;        // -L, -1 = unlimited
+    SortKey sort = SortKey::Name;
     std::vector<std::string> ignore;   // -I patterns
     std::vector<std::string> include;  // -P patterns
     std::vector<std::string> paths;
@@ -101,7 +101,8 @@ static bool globMatch(const std::string& pat, const std::string& str) {
     size_t p = 0, s = 0, star = std::string::npos, mark = 0;
     while (s < str.size()) {
         if (p < pat.size() && (pat[p] == '?' || foldCase(pat[p]) == foldCase(str[s]))) {
-            ++p; ++s;
+            ++p;
+            ++s;
         } else if (p < pat.size() && pat[p] == '*') {
             star = p++;
             mark = s;
@@ -142,7 +143,10 @@ static std::string humanSize(std::uintmax_t bytes) {
     static const char* units[] = {"B", "K", "M", "G", "T", "P", "E"};
     double v = static_cast<double>(bytes);
     int i = 0;
-    while (v >= 1024.0 && i < 6) { v /= 1024.0; ++i; }
+    while (v >= 1024.0 && i < 6) {
+        v /= 1024.0;
+        ++i;
+    }
     char buf[32];
     if (i == 0)
         std::snprintf(buf, sizeof buf, "%lluB", static_cast<unsigned long long>(bytes));
@@ -172,8 +176,8 @@ static std::string padLeft(const std::string& s, size_t w) {
 static std::string formatTime(fs::file_time_type ft) {
     using namespace std::chrono;
     // Portable C++17 conversion from the filesystem clock to system_clock.
-    auto sys = time_point_cast<system_clock::duration>(
-        ft - fs::file_time_type::clock::now() + system_clock::now());
+    auto sys = time_point_cast<system_clock::duration>(ft - fs::file_time_type::clock::now() +
+                                                       system_clock::now());
     std::time_t t = system_clock::to_time_t(sys);
     std::tm tm{};
 #ifdef _WIN32
@@ -192,9 +196,15 @@ static std::string permString(const fs::file_status& st, bool isDir, bool isLink
     std::string s;
     s += isLink ? 'l' : isDir ? 'd' : '-';
     auto bit = [&](P b, char c) { s += (p != P::unknown && (p & b) != P::none) ? c : '-'; };
-    bit(P::owner_read, 'r');  bit(P::owner_write, 'w');  bit(P::owner_exec, 'x');
-    bit(P::group_read, 'r');  bit(P::group_write, 'w');  bit(P::group_exec, 'x');
-    bit(P::others_read, 'r'); bit(P::others_write, 'w'); bit(P::others_exec, 'x');
+    bit(P::owner_read, 'r');
+    bit(P::owner_write, 'w');
+    bit(P::owner_exec, 'x');
+    bit(P::group_read, 'r');
+    bit(P::group_write, 'w');
+    bit(P::group_exec, 'x');
+    bit(P::others_read, 'r');
+    bit(P::others_write, 'w');
+    bit(P::others_exec, 'x');
     return s;
 }
 
@@ -205,11 +215,11 @@ static std::string permString(const fs::file_status& st, bool isDir, bool isLink
 struct Node {
     fs::path path;
     std::string name;
-    bool isDir  = false;
-    bool isLink = false;   // symlink, or junction / reparse point on Windows
+    bool isDir = false;
+    bool isLink = false;  // symlink, or junction / reparse point on Windows
     bool isExec = false;
     bool hidden = false;
-    std::uintmax_t size = 0;           // file size, or total size with --du
+    std::uintmax_t size = 0;  // file size, or total size with --du
     fs::file_time_type mtime{};
     fs::file_status status{};
     std::string linkTarget;
@@ -259,7 +269,8 @@ static Node makeNode(const fs::directory_entry& de) {
 #else
     if (!n.isDir) {
         using P = fs::perms;
-        n.isExec = (n.status.permissions() & (P::owner_exec | P::group_exec | P::others_exec)) != P::none;
+        n.isExec =
+            (n.status.permissions() & (P::owner_exec | P::group_exec | P::others_exec)) != P::none;
     }
 #endif
     return n;
@@ -269,7 +280,8 @@ static Node makeNode(const fs::directory_entry& de) {
 static std::uintmax_t diskUsage(const fs::path& dir, const Options& o) {
     std::uintmax_t total = 0;
     std::error_code ec;
-    fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
+    fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec),
+        end;
     for (; !ec && it != end; it.increment(ec)) {
         std::error_code e2;
         if (it->is_symlink(e2)) {
@@ -321,10 +333,16 @@ static void sortChildren(std::vector<Node>& v, const Options& o) {
 static void build(Node& node, int depth, const Options& o) {
     std::error_code ec;
     fs::directory_iterator it(node.path, ec), end;
-    if (ec) { node.error = ec.message(); return; }
+    if (ec) {
+        node.error = ec.message();
+        return;
+    }
 
     for (; it != end; it.increment(ec)) {
-        if (ec) { node.error = ec.message(); break; }
+        if (ec) {
+            node.error = ec.message();
+            break;
+        }
         Node child = makeNode(*it);
 
         if (child.hidden && !o.showHidden) continue;
@@ -353,11 +371,11 @@ static void build(Node& node, int depth, const Options& o) {
 
 namespace ansi {
 const char* const reset = "\x1b[0m";
-const char* const dir   = "\x1b[1;34m";
-const char* const link  = "\x1b[1;36m";
-const char* const exec  = "\x1b[1;32m";
-const char* const err   = "\x1b[31m";
-const char* const dim   = "\x1b[2m";
+const char* const dir = "\x1b[1;34m";
+const char* const link = "\x1b[1;36m";
+const char* const exec = "\x1b[1;32m";
+const char* const err = "\x1b[31m";
+const char* const dim = "\x1b[2m";
 }  // namespace ansi
 
 struct Stats {
@@ -365,10 +383,17 @@ struct Stats {
 };
 
 class Printer {
-public:
+   public:
     explicit Printer(const Options& o) : o_(o) {
-        if (o.ascii) { tee_ = "|-- "; last_ = "`-- "; pipe_ = "|   "; }
-        else         { tee_ = "\u251C\u2500\u2500 "; last_ = "\u2514\u2500\u2500 "; pipe_ = "\u2502   "; }
+        if (o.ascii) {
+            tee_ = "|-- ";
+            last_ = "`-- ";
+            pipe_ = "|   ";
+        } else {
+            tee_ = "\u251C\u2500\u2500 ";
+            last_ = "\u2514\u2500\u2500 ";
+            pipe_ = "\u2502   ";
+        }
         blank_ = "    ";
     }
 
@@ -381,13 +406,16 @@ public:
     }
 
     void list(const Node& root, const std::string& label, bool header) {
-        if (header) out_ += "\n" + paint(ansi::dim, "Directory of ") + paint(ansi::dir, label) + "\n\n";
+        if (header)
+            out_ += "\n" + paint(ansi::dim, "Directory of ") + paint(ansi::dir, label) + "\n\n";
         if (!root.error.empty()) out_ += paint(ansi::err, "[" + root.error + "]") + "\n";
         for (const auto& n : root.children) {
             count(n);
             std::string size;
-            if (n.isDir && !o_.du) size = "<DIR>";
-            else size = o_.exactBytes || !o_.showSize ? groupedBytes(n.size) : humanSize(n.size);
+            if (n.isDir && !o_.du)
+                size = "<DIR>";
+            else
+                size = o_.exactBytes || !o_.showSize ? groupedBytes(n.size) : humanSize(n.size);
             out_ += permString(n.status, n.isDir, n.isLink) + "  ";
             out_ += padLeft(size, 14) + "  ";
             out_ += formatTime(n.mtime) + "  ";
@@ -399,18 +427,21 @@ public:
 
     void summary(std::uintmax_t duTotal) {
         if (!o_.summary) return;
-        std::string s = "\n" + std::to_string(stats_.dirs) + (stats_.dirs == 1 ? " directory, " : " directories, ") +
+        std::string s = "\n" + std::to_string(stats_.dirs) +
+                        (stats_.dirs == 1 ? " directory, " : " directories, ") +
                         std::to_string(stats_.files) + (stats_.files == 1 ? " file" : " files");
         if (o_.showSize || o_.list) {
             std::uintmax_t total = o_.du ? duTotal : stats_.bytes;
-            s += ", " + (o_.exactBytes || (!o_.showSize && o_.list) ? groupedBytes(total) + " bytes"
-                                                                    : humanSize(total)) + " total";
+            s += ", " +
+                 (o_.exactBytes || (!o_.showSize && o_.list) ? groupedBytes(total) + " bytes"
+                                                             : humanSize(total)) +
+                 " total";
         }
         out_ += paint(ansi::dim, s) + "\n";
         flush();
     }
 
-private:
+   private:
     void walk(const Node& node, const std::string& prefix, const std::string& displayPath) {
         for (size_t i = 0; i < node.children.size(); ++i) {
             const Node& n = node.children[i];
@@ -436,8 +467,10 @@ private:
         std::string m = "[";
         if (o_.showSize) {
             std::string sz;
-            if (n.isDir && !o_.du) sz = "-";
-            else sz = o_.exactBytes ? groupedBytes(n.size) : humanSize(n.size);
+            if (n.isDir && !o_.du)
+                sz = "-";
+            else
+                sz = o_.exactBytes ? groupedBytes(n.size) : humanSize(n.size);
             m += padLeft(sz, o_.exactBytes ? 13 : 6);
         }
         if (o_.showDate) {
@@ -449,17 +482,25 @@ private:
 
     std::string styledName(const Node& n, const std::string& text) const {
         std::string s;
-        if (n.isLink)      s = paint(ansi::link, text);
-        else if (n.isDir)  s = paint(ansi::dir, text);
-        else if (n.isExec) s = paint(ansi::exec, text);
-        else               s = text;
+        if (n.isLink)
+            s = paint(ansi::link, text);
+        else if (n.isDir)
+            s = paint(ansi::dir, text);
+        else if (n.isExec)
+            s = paint(ansi::exec, text);
+        else
+            s = text;
         if (n.isLink && !n.linkTarget.empty()) s += " -> " + n.linkTarget;
         return s;
     }
 
     void count(const Node& n) {
-        if (n.isDir) ++stats_.dirs;
-        else { ++stats_.files; stats_.bytes += n.size; }
+        if (n.isDir)
+            ++stats_.dirs;
+        else {
+            ++stats_.files;
+            stats_.bytes += n.size;
+        }
     }
 
     std::string paint(const char* code, const std::string& text) const {
@@ -539,7 +580,8 @@ static std::vector<std::string> getArgs(int argc, char** argv) {
     std::vector<std::string> args;
 #ifdef _WIN32
     // Use the wide command line so non-ASCII paths survive, then convert to UTF-8.
-    (void)argc; (void)argv;
+    (void)argc;
+    (void)argv;
     int n = 0;
     LPWSTR* w = CommandLineToArgvW(GetCommandLineW(), &n);
     if (w) {
@@ -588,38 +630,72 @@ static Options parseArgs(const std::vector<std::string>& args) {
             return args[++i];
         };
 
-        if (onlyPaths || a.size() < 2 || a[0] != '-') { o.paths.push_back(a); continue; }
-        if (a == "--") { onlyPaths = true; continue; }
+        if (onlyPaths || a.size() < 2 || a[0] != '-') {
+            o.paths.push_back(a);
+            continue;
+        }
+        if (a == "--") {
+            onlyPaths = true;
+            continue;
+        }
 
         if (a[1] == '-') {
             std::string name = a.substr(2), value;
             bool hasValue = false;
             size_t eq = name.find('=');
-            if (eq != std::string::npos) { value = name.substr(eq + 1); name.resize(eq); hasValue = true; }
+            if (eq != std::string::npos) {
+                value = name.substr(eq + 1);
+                name.resize(eq);
+                hasValue = true;
+            }
             auto val = [&]() { return hasValue ? value : needValue("--" + name); };
 
-            if      (name == "all")         o.showHidden = true;
-            else if (name == "dirs-only")   o.dirsOnly = true;
-            else if (name == "full-path")   o.fullPath = true;
-            else if (name == "size")        o.showSize = true;
-            else if (name == "bytes")       o.showSize = o.exactBytes = true;
-            else if (name == "du")          o.showSize = o.du = true;
-            else if (name == "date")        o.showDate = true;
-            else if (name == "dirs-first" || name == "dirsfirst") o.dirsFirst = true;
-            else if (name == "reverse")     o.reverse = true;
-            else if (name == "list")        o.list = true;
-            else if (name == "ascii")       o.ascii = true;
-            else if (name == "color")       o.color = 1;
-            else if (name == "no-color")    o.color = 0;
-            else if (name == "no-summary")  o.summary = false;
-            else if (name == "prune")       o.prune = true;
-            else if (name == "level")       o.maxDepth = parseInt(val(), "level");
-            else if (name == "ignore")      addPatterns(o.ignore, val());
-            else if (name == "pattern")     addPatterns(o.include, val());
-            else if (name == "sort")        o.sort = parseSort(val());
-            else if (name == "help")        { printHelp(); std::exit(0); }
-            else if (name == "version")     { std::printf("ftree %s\n", kVersion); std::exit(0); }
-            else usageError("unknown option '" + a + "'");
+            if (name == "all")
+                o.showHidden = true;
+            else if (name == "dirs-only")
+                o.dirsOnly = true;
+            else if (name == "full-path")
+                o.fullPath = true;
+            else if (name == "size")
+                o.showSize = true;
+            else if (name == "bytes")
+                o.showSize = o.exactBytes = true;
+            else if (name == "du")
+                o.showSize = o.du = true;
+            else if (name == "date")
+                o.showDate = true;
+            else if (name == "dirs-first" || name == "dirsfirst")
+                o.dirsFirst = true;
+            else if (name == "reverse")
+                o.reverse = true;
+            else if (name == "list")
+                o.list = true;
+            else if (name == "ascii")
+                o.ascii = true;
+            else if (name == "color")
+                o.color = 1;
+            else if (name == "no-color")
+                o.color = 0;
+            else if (name == "no-summary")
+                o.summary = false;
+            else if (name == "prune")
+                o.prune = true;
+            else if (name == "level")
+                o.maxDepth = parseInt(val(), "level");
+            else if (name == "ignore")
+                addPatterns(o.ignore, val());
+            else if (name == "pattern")
+                addPatterns(o.include, val());
+            else if (name == "sort")
+                o.sort = parseSort(val());
+            else if (name == "help") {
+                printHelp();
+                std::exit(0);
+            } else if (name == "version") {
+                std::printf("ftree %s\n", kVersion);
+                std::exit(0);
+            } else
+                usageError("unknown option '" + a + "'");
             continue;
         }
 
@@ -632,25 +708,62 @@ static Options parseArgs(const std::vector<std::string>& args) {
                 return rest.empty() ? needValue(opt) : rest;
             };
             switch (c) {
-                case 'a': o.showHidden = true; break;
-                case 'd': o.dirsOnly = true; break;
-                case 'f': o.fullPath = true; break;
-                case 's': o.showSize = true; break;
-                case 'b': o.showSize = o.exactBytes = true; break;
-                case 'D': o.showDate = true; break;
-                case 'r': o.reverse = true; break;
-                case 'l': o.list = true; break;
-                case 'C': o.color = 1; break;
-                case 'n': o.color = 0; break;
-                case 'S': o.sort = SortKey::Size; break;
-                case 't': o.sort = SortKey::Time; break;
-                case 'U': o.sort = SortKey::None; break;
-                case 'L': o.maxDepth = parseInt(attachedOrNext("-L"), "level"); break;
-                case 'I': addPatterns(o.ignore, attachedOrNext("-I")); break;
-                case 'P': addPatterns(o.include, attachedOrNext("-P")); break;
-                case 'h': printHelp(); std::exit(0);
-                case 'v': std::printf("ftree %s\n", kVersion); std::exit(0);
-                default: usageError(std::string("unknown option '-") + c + "'");
+                case 'a':
+                    o.showHidden = true;
+                    break;
+                case 'd':
+                    o.dirsOnly = true;
+                    break;
+                case 'f':
+                    o.fullPath = true;
+                    break;
+                case 's':
+                    o.showSize = true;
+                    break;
+                case 'b':
+                    o.showSize = o.exactBytes = true;
+                    break;
+                case 'D':
+                    o.showDate = true;
+                    break;
+                case 'r':
+                    o.reverse = true;
+                    break;
+                case 'l':
+                    o.list = true;
+                    break;
+                case 'C':
+                    o.color = 1;
+                    break;
+                case 'n':
+                    o.color = 0;
+                    break;
+                case 'S':
+                    o.sort = SortKey::Size;
+                    break;
+                case 't':
+                    o.sort = SortKey::Time;
+                    break;
+                case 'U':
+                    o.sort = SortKey::None;
+                    break;
+                case 'L':
+                    o.maxDepth = parseInt(attachedOrNext("-L"), "level");
+                    break;
+                case 'I':
+                    addPatterns(o.ignore, attachedOrNext("-I"));
+                    break;
+                case 'P':
+                    addPatterns(o.include, attachedOrNext("-P"));
+                    break;
+                case 'h':
+                    printHelp();
+                    std::exit(0);
+                case 'v':
+                    std::printf("ftree %s\n", kVersion);
+                    std::exit(0);
+                default:
+                    usageError(std::string("unknown option '-") + c + "'");
             }
         }
     }
